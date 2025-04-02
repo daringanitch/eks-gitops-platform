@@ -1,0 +1,20 @@
+# komodor/values.yaml
+agent:
+  apiKey: "YOUR_KOMODOR_API_KEY"
+  clusterName: "eks-cluster"
+  logLevel: "info"
+
+  filters:
+    includeNamespaces:
+      - app-namespace
+    excludeNamespaces:
+      - kube-system
+      - kube-public
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi

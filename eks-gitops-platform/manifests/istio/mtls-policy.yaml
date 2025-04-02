@@ -1,0 +1,35 @@
+# istio/mtls-policy.yaml
+# 1. Enable STRICT mTLS in the mesh
+aapiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: istio-system
+spec:
+  mtls:
+    mode: STRICT
+---
+# 2. Require mTLS in app-namespace
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: app-namespace-mtls
+  namespace: app-namespace
+spec:
+  mtls:
+    mode: STRICT
+---
+# 3. Authorization Policy: Only allow traffic to test-app on port 80
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-test-app
+  namespace: app-namespace
+spec:
+  selector:
+    matchLabels:
+      app: test-app
+  rules:
+  - to:
+    - operation:
+        ports: ["80"]

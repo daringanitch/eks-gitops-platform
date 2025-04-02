@@ -1,0 +1,28 @@
+# flux/values.yaml
+installCRDs: true
+
+helmController:
+  create: true
+  replicaCount: 1
+  logLevel: info
+
+kustomizeController:
+  create: true
+  replicaCount: 1
+  logLevel: info
+
+notificationController:
+  create: true
+  replicaCount: 1
+  logLevel: info
+
+sourceController:
+  create: true
+  replicaCount: 1
+  logLevel: info
+
+imageAutomationController:
+  create: false
+
+imageReflectorController:
+  create: false

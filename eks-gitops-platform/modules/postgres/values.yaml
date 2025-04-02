@@ -1,0 +1,31 @@
+# postgres/values.yaml
+fullnameOverride: "postgres"
+
+architecture: standalone
+
+auth:
+  enablePostgresUser: true
+  postgresPassword: "changeme"
+  username: "testuser"
+  password: "testpassword"
+  database: "testdb"
+
+primary:
+  persistence:
+    enabled: true
+    storageClass: "gp2"  # or leave empty for default
+    size: 8Gi
+  resources:
+    requests:
+      memory: 256Mi
+      cpu: 250m
+    limits:
+      memory: 512Mi
+      cpu: 500m
+
+service:
+  port: 5432
+  type: ClusterIP
+
+volumePermissions:
+  enabled: true

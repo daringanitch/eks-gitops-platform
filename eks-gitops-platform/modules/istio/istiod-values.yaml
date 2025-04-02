@@ -1,0 +1,17 @@
+# istio/istiod-values.yaml
+meshConfig:
+  enablePrometheusMerge: true
+  accessLogFile: "/dev/stdout"
+  defaultConfig:
+    holdApplicationUntilProxyStarts: true
+    proxyMetadata:
+      ISTIO_META_DNS_CAPTURE: "true"
+      ISTIO_META_DNS_AUTO_ALLOCATE: "true"
+
+pilot:
+  autoscaleEnabled: true
+  autoscaleMin: 1
+  autoscaleMax: 3
+  traceSampling: 100.0
+  cpu:
+    targetAverageUtilization: 80

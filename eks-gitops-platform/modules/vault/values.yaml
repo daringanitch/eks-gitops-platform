@@ -1,0 +1,23 @@
+# vault/values.yaml
+ui:
+  enabled: true
+
+server:
+  dev:
+    enabled: true
+
+  extraEnvironmentVars:
+    VAULT_LOG_LEVEL: debug
+
+  dataStorage:
+    enabled: true
+    size: 10Gi
+    storageClass: "gp2"
+
+  resources:
+    requests:
+      memory: 256Mi
+      cpu: 250m
+    limits:
+      memory: 512Mi
+      cpu: 500m
