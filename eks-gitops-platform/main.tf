@@ -1,33 +1,36 @@
+data "aws_availability_zones" "available" {}
+
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
-  version = "4.0.2"
+  version = "5.8.1"
 
   name = "eks-vpc"
-  cidr = "10.0.0.0/16"
+  cidr = var.vpc_cidr
 
   azs             = slice(data.aws_availability_zones.available.names, 0, 3)
-  private_subnets = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
-  public_subnets  = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
+  private_subnets = var.private_subnets
+  public_subnets  = var.public_subnets
 
   enable_nat_gateway = true
   single_nat_gateway = true
 
   tags = {
-    Terraform = "true"
+    Terraform   = "true"
     Environment = var.environment
   }
 }
 
 module "eks" {
-  source          = "terraform-aws-modules/eks/aws"
-  version         = "20.8.4"
+  source  = "terraform-aws-modules/eks/aws"
+  version = "20.8.4"
 
-  cluster_name    = var.cluster_name
-  cluster_version = "1.29"
-  subnets         = module.vpc.private_subnets
-  vpc_id          = module.vpc.vpc_id
+  cluster_name                   = var.cluster_name
+  cluster_version                = var.cluster_version
+  subnet_ids                     = module.vpc.private_subnets
+  vpc_id                         = module.vpc.vpc_id
+  cluster_endpoint_public_access = true
 
-  enable_irsa     = true
+  enable_irsa = true
 
   eks_managed_node_group_defaults = {
     instance_types = ["t3.medium"]
@@ -35,10 +38,9 @@ module "eks" {
 
   eks_managed_node_groups = {
     default = {
-      desired_capacity = 3
-      max_capacity     = 4
-      min_capacity     = 2
-
+      desired_size   = 3
+      max_size       = 4
+      min_size       = 2
       instance_types = ["t3.medium"]
       capacity_type  = "ON_DEMAND"
     }
@@ -50,35 +52,50 @@ module "eks" {
   }
 }
 
-data "aws_availability_zones" "available" {}
+module "cert_manager" {
+  source = "./modules/cert_manager"
 
-output "cluster_name" {
-  value = module.eks.cluster_name
+  depends_on = [module.eks]
 }
 
-output "cluster_endpoint" {
-  value = module.eks.cluster_endpoint
+module "istio" {
+  source = "./modules/istio"
+
+  depends_on = [module.eks]
 }
 
-output "cluster_security_group_id" {
-  value = module.eks.cluster_security_group_id
+module "vault" {
+  source = "./modules/vault"
+
+  depends_on = [module.eks]
 }
 
-output "node_group_role_arn" {
-  value = module.eks.eks_managed_node_groups["default"].iam_role_arn
+module "postgres" {
+  source = "./modules/postgres"
+
+  depends_on = [module.eks]
 }
 
-variable "aws_region" {
-  description = "AWS region"
-  default     = "us-west-2"
+module "flux" {
+  source = "./modules/flux"
+
+  github_repo_url = var.github_repo_url
+  github_branch   = var.github_branch
+  flux_sync_path  = var.flux_sync_path
+
+  depends_on = [module.eks]
 }
 
-variable "environment" {
-  description = "Environment tag"
-  default     = "dev"
-}
+module "datadog" {
+  source = "./modules/datadog"
 
-variable "cluster_name" {
-  description = "EKS Cluster name"
-  default     = "eks-cluster"
+  datadog_api_key   = var.datadog_api_key
+  datadog_app_key   = var.datadog_app_key
+  datadog_site      = var.datadog_site
+  cluster_name      = var.cluster_name
+  enable_npm        = var.enable_npm
+  oidc_provider_arn = module.eks.oidc_provider_arn
+  oidc_provider_url = module.eks.cluster_oidc_issuer_url
+
+  depends_on = [module.eks]
 }
