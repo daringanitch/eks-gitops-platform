@@ -8,20 +8,16 @@ echo "==> EKS GitOps Platform — One-Shot Deploy"
 echo ""
 
 # Step 1: Bootstrap remote state if not already done
-BOOTSTRAP_OUTPUT="$TF_ROOT/bootstrap/.terraform"
-if [ ! -d "$BOOTSTRAP_OUTPUT" ]; then
+echo "==> Checking bootstrap state..."
+cd "$TF_ROOT/bootstrap"
+if ! terraform output -raw state_bucket_name &>/dev/null 2>&1; then
   echo "==> Running bootstrap (first time only)..."
+  cd "$TF_ROOT"
   bash "$SCRIPT_DIR/bootstrap.sh"
 else
-  echo "==> Bootstrap already initialized. Checking outputs..."
-  cd "$TF_ROOT/bootstrap"
-  if ! terraform output -raw state_bucket_name &>/dev/null 2>&1; then
-    echo "==> Bootstrap state missing — re-running bootstrap..."
-    bash "$SCRIPT_DIR/bootstrap.sh"
-  else
-    echo "==> Bootstrap already complete, skipping."
-  fi
+  echo "==> Bootstrap already complete, skipping."
 fi
+cd "$TF_ROOT"
 
 # Step 2: Initialize root module
 cd "$TF_ROOT"

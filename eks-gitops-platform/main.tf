@@ -55,6 +55,8 @@ module "eks" {
 module "cert_manager" {
   source = "./modules/cert_manager"
 
+  letsencrypt_email = var.letsencrypt_email
+
   depends_on = [module.eks]
 }
 
@@ -72,6 +74,9 @@ module "vault" {
 
 module "postgres" {
   source = "./modules/postgres"
+
+  postgres_password      = var.postgres_password
+  postgres_user_password = var.postgres_user_password
 
   depends_on = [module.eks]
 }

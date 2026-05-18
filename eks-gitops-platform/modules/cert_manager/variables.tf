@@ -9,3 +9,8 @@ variable "chart_version" {
   type        = string
   default     = "v1.14.3"
 }
+
+variable "letsencrypt_email" {
+  description = "Email address for Let's Encrypt ACME registration and expiry notifications"
+  type        = string
+}

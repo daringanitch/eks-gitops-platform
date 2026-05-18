@@ -25,6 +25,8 @@ resource "helm_release" "cert_manager" {
 }
 
 resource "kubernetes_manifest" "letsencrypt_issuer" {
-  manifest   = yamldecode(file("${path.module}/letsencrypt-clusterissuer.yaml"))
+  manifest   = yamldecode(templatefile("${path.module}/letsencrypt-clusterissuer.yaml", {
+    letsencrypt_email = var.letsencrypt_email
+  }))
   depends_on = [helm_release.cert_manager]
 }

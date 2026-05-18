@@ -40,6 +40,23 @@ variable "public_subnets" {
   default     = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
 }
 
+variable "postgres_password" {
+  description = "PostgreSQL superuser password — store in GitHub Secrets"
+  type        = string
+  sensitive   = true
+}
+
+variable "postgres_user_password" {
+  description = "PostgreSQL application user password — store in GitHub Secrets"
+  type        = string
+  sensitive   = true
+}
+
+variable "letsencrypt_email" {
+  description = "Email for Let's Encrypt ACME registration — must be a real address"
+  type        = string
+}
+
 variable "datadog_api_key" {
   description = "Datadog API key — store in GitHub Secrets as DATADOG_API_KEY"
   type        = string

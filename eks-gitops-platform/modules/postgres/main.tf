@@ -13,5 +13,15 @@ resource "helm_release" "postgres" {
 
   values = [file("${path.module}/values.yaml")]
 
+  set_sensitive {
+    name  = "auth.postgresPassword"
+    value = var.postgres_password
+  }
+
+  set_sensitive {
+    name  = "auth.password"
+    value = var.postgres_user_password
+  }
+
   depends_on = [kubernetes_namespace.app]
 }
