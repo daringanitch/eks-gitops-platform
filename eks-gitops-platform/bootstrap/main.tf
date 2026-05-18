@@ -25,6 +25,8 @@ resource "aws_s3_bucket_versioning" "tfstate" {
   versioning_configuration {
     status = "Enabled"
   }
+
+  depends_on = [aws_s3_bucket_public_access_block.tfstate]
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "tfstate" {
@@ -34,6 +36,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "tfstate" {
       sse_algorithm = "AES256"
     }
   }
+
+  depends_on = [aws_s3_bucket_public_access_block.tfstate]
 }
 
 resource "aws_s3_bucket_public_access_block" "tfstate" {
@@ -52,5 +56,9 @@ resource "aws_dynamodb_table" "tfstate_lock" {
   attribute {
     name = "LockID"
     type = "S"
+  }
+
+  lifecycle {
+    prevent_destroy = true
   }
 }
