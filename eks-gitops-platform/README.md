@@ -77,11 +77,14 @@ Go to `Settings → Secrets → Actions` in your fork and add:
 
 | Secret | Value |
 |---|---|
-| `AWS_ACCESS_KEY_ID` | IAM access key with EKS/VPC/IAM permissions |
-| `AWS_SECRET_ACCESS_KEY` | Corresponding secret key |
+| `AWS_ROLE_ARN` | IAM role ARN with EKS/VPC/IAM permissions + GitHub OIDC trust policy |
+| `TF_STATE_BUCKET` | S3 bucket name created by bootstrap.sh |
+| `TF_STATE_TABLE` | DynamoDB table name created by bootstrap.sh |
 | `DATADOG_API_KEY` | From Datadog → Organization Settings → API Keys |
 | `DATADOG_APP_KEY` | From Datadog → Organization Settings → Application Keys |
 | `TF_VAR_GITHUB_REPO_URL` | Your fork URL: `https://github.com/YOUR_USERNAME/eks-gitops-platform` |
+
+> **Note:** `AWS_ROLE_ARN` requires an IAM role with a GitHub OIDC trust policy. Static `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` credentials are no longer used.
 
 ---
 
