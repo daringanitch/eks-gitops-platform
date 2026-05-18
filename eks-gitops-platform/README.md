@@ -1,174 +1,135 @@
-# EKS GitOps Platform with Flux, Istio, PostgreSQL & Komodor
+# EKS GitOps Platform
 
-This project bootstraps a production-ready Kubernetes platform on AWS using Terraform and Helm, with GitOps and service mesh integration.
-
----
-
-## 🚀 Modules Overview
-
-### ✅ `eks/`
-- Provisions an AWS EKS Cluster
-- Sets up managed node groups
-
-### ✅ `flux/`
-- Installs Flux v2 GitOps tooling
-- Enables automated deployments from Git
-
-### ✅ `istio/`
-- Installs Istio base, control plane, and ingress gateway via Helm
-
-### ✅ `postgres/`
-- Deploys a PostgreSQL instance using Bitnami's Helm chart
-- Includes persistent storage with PVC
-
-### ✅ `komodor/`
-- Deploys Komodor agent to monitor application behavior and surface changes
+Production-grade Kubernetes platform on AWS. Provisions EKS with Flux GitOps, Istio service mesh, cert-manager TLS, HashiCorp Vault, PostgreSQL, and Datadog full-stack observability — all via Terraform.
 
 ---
 
-## 📦 Optional App Setup (Istio Ingress)
+## Platform Components
 
-Add this app manifest under `kubernetes/test-app.yaml` (or Flux GitOps source):
-
-```yaml
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: app-namespace
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: test-app
-  namespace: app-namespace
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: test-app
-  template:
-    metadata:
-      labels:
-        app: test-app
-    spec:
-      containers:
-      - name: test-app
-        image: hashicorp/http-echo
-        args:
-          - "-text=Hello from Istio"
-        ports:
-        - containerPort: 5678
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: test-app
-  namespace: app-namespace
-spec:
-  ports:
-  - port: 80
-    targetPort: 5678
-  selector:
-    app: test-app
----
-apiVersion: networking.istio.io/v1beta1
-kind: Gateway
-metadata:
-  name: test-gateway
-  namespace: app-namespace
-spec:
-  selector:
-    istio: ingressgateway
-  servers:
-  - port:
-      number: 443
-      name: https
-      protocol: HTTPS
-    tls:
-      mode: SIMPLE
-      credentialName: tls-secret
-    hosts:
-    - "example.com"
----
-apiVersion: networking.istio.io/v1beta1
-kind: VirtualService
-metadata:
-  name: test-app
-  namespace: app-namespace
-spec:
-  hosts:
-  - "example.com"
-  gateways:
-  - test-gateway
-  http:
-  - match:
-    - uri:
-        prefix: "/"
-    route:
-    - destination:
-        host: test-app
-        port:
-          number: 80
-```
+| Component | Purpose | Namespace |
+|---|---|---|
+| EKS 1.30 | Managed Kubernetes cluster | — |
+| Flux v2 | GitOps — syncs this repo to the cluster | `flux-system` |
+| Istio 1.21 | Service mesh + ingress gateway | `istio-system` |
+| cert-manager | Automatic TLS via Let's Encrypt | `cert-manager` |
+| HashiCorp Vault | Secrets management | `vault` |
+| PostgreSQL | Relational database | `app-namespace` |
+| Datadog | Metrics + APM + logs + k8s state | `datadog` |
 
 ---
 
-## ⚙️ Terraform Bootstrap Steps
+## Quickstart — Fork and Deploy
 
-### 1. Configure AWS credentials:
+### 1. Prerequisites
+
+- AWS CLI configured (`aws configure` or `AWS_PROFILE`)
+- Terraform ≥ 1.7 (`brew install terraform`)
+- kubectl (`brew install kubectl`)
+- A Datadog account (free trial works)
+
+### 2. Fork and clone
+
 ```bash
-export AWS_PROFILE=your-profile
-export AWS_REGION=us-west-2
+# Fork https://github.com/daringanitch/eks-gitops-platform on GitHub, then:
+git clone https://github.com/YOUR_USERNAME/eks-gitops-platform.git
+cd eks-gitops-platform/eks-gitops-platform
 ```
 
-### 2. Initialize and apply
+### 3. Configure your variables
+
+```bash
+cp terraform.tfvars.example terraform.tfvars
+# Edit terraform.tfvars — fill in datadog_api_key, datadog_app_key, and your github_repo_url
+```
+
+### 4. Bootstrap remote state (first time only)
+
+```bash
+bash scripts/bootstrap.sh
+```
+
+This creates an S3 bucket + DynamoDB table and writes `backend.tf` automatically.
+
+### 5. Deploy everything
+
 ```bash
 terraform init
-terraform apply -auto-approve
+terraform apply
 ```
 
-> Repeat for each module (`eks/`, `flux/`, `istio/`, etc.)
+Or use the one-shot helper:
 
----
-
-## 🧪 CI/CD Pipeline Stub (GitHub Actions)
-
-```yaml
-name: Terraform Apply
-
-on:
-  push:
-    branches:
-      - main
-
-jobs:
-  terraform:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v3
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v2
-
-      - name: Terraform Init and Apply
-        run: |
-          cd eks
-          terraform init
-          terraform apply -auto-approve
+```bash
+bash scripts/one-shot-deploy.sh
 ```
 
 ---
 
-## ✅ Roadmap / Extras
+## GitHub Actions CI/CD
 
-- [ ] Add Cert-Manager & Let's Encrypt
-- [ ] Enable mTLS and advanced Istio policies
-- [ ] Include sealed-secrets or Vault for secret management
-- [ ] Add ArgoCD dashboard (optional)
-- [ ] Automate app deployment via Flux GitRepository & Kustomization
+On every **pull request** → `terraform fmt` + `terraform validate` + `tfsec` + plan posted as PR comment.
+
+On every **merge to main** → `terraform plan` + `terraform apply` (auto).
+
+### Required GitHub Secrets
+
+Go to `Settings → Secrets → Actions` in your fork and add:
+
+| Secret | Value |
+|---|---|
+| `AWS_ACCESS_KEY_ID` | IAM access key with EKS/VPC/IAM permissions |
+| `AWS_SECRET_ACCESS_KEY` | Corresponding secret key |
+| `DATADOG_API_KEY` | From Datadog → Organization Settings → API Keys |
+| `DATADOG_APP_KEY` | From Datadog → Organization Settings → Application Keys |
+| `TF_VAR_GITHUB_REPO_URL` | Your fork URL: `https://github.com/YOUR_USERNAME/eks-gitops-platform` |
 
 ---
 
-## 📬 Contact & Contributions
-Feel free to open PRs or issues to expand this platform!
+## Architecture
+
+```
+GitHub (your fork)
+      │
+      │ Flux polls every 1 min
+      ▼
+  flux-system (Flux v2)
+      │ syncs ./flux-kustomize/
+      ▼
+  app-namespace (test-app)
+
+  istio-system   (Istio + ingress gateway)
+  cert-manager   (Let's Encrypt TLS)
+  vault          (HashiCorp Vault)
+  app-namespace  (PostgreSQL)
+  datadog        (Agent + Cluster Agent + APM)
+```
+
+---
+
+## Repository Structure
+
+```
+eks-gitops-platform/          ← Terraform root
+├── bootstrap/                ← Run once: provisions S3 + DynamoDB
+├── modules/
+│   ├── cert_manager/
+│   ├── datadog/              ← Full-stack observability (replaces Komodor)
+│   ├── flux/                 ← Includes GitRepository + Kustomization
+│   ├── istio/
+│   ├── postgres/
+│   └── vault/
+├── flux-kustomize/test-app/  ← Deployed by Flux as smoke test
+├── manifests/                ← Reference manifests
+├── scripts/
+│   ├── bootstrap.sh          ← First-time setup
+│   └── one-shot-deploy.sh    ← Full deploy helper
+├── .github/workflows/
+│   ├── terraform-plan.yml    ← Runs on PR
+│   └── terraform-apply.yml   ← Runs on merge to main
+├── main.tf
+├── variables.tf
+├── outputs.tf
+├── providers.tf
+├── backend.tf                ← Generated by bootstrap.sh
+└── terraform.tfvars.example  ← Copy to terraform.tfvars
+```

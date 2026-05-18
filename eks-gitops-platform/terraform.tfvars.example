@@ -1,0 +1,26 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# IMPORTANT: Never commit terraform.tfvars — it is gitignored.
+
+# ── AWS ─────────────────────────────────────────────────────────────────────
+aws_region      = "us-west-2"
+cluster_name    = "eks-gitops-cluster"
+cluster_version = "1.30"
+environment     = "prod"
+
+# ── Networking ───────────────────────────────────────────────────────────────
+vpc_cidr        = "10.0.0.0/16"
+private_subnets = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
+public_subnets  = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
+
+# ── Datadog (sensitive — store in GitHub Secrets for CI) ─────────────────────
+# Get these from: https://app.datadoghq.com/organization-settings/api-keys
+datadog_api_key = "your-datadog-api-key"
+datadog_app_key = "your-datadog-app-key"
+datadog_site    = "datadoghq.com"   # datadoghq.eu for EU region
+enable_npm      = false             # set true to enable Network Performance Monitoring
+
+# ── Flux GitOps ──────────────────────────────────────────────────────────────
+# Set this to YOUR fork of the repo — Flux will sync ./flux-kustomize from it
+github_repo_url = "https://github.com/YOUR_USERNAME/eks-gitops-platform"
+github_branch   = "main"
+flux_sync_path  = "./flux-kustomize"
