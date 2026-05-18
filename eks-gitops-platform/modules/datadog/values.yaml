@@ -1,0 +1,17 @@
+datadog:
+  logs:
+    enabled: true
+    containerCollectAll: true
+  apm:
+    portEnabled: true
+  kubeStateMetricsEnabled: true
+  kubeStateMetricsCore:
+    enabled: true
+
+clusterAgent:
+  enabled: true
+  replicas: 2
+
+datadog-crds:
+  crds:
+    datadogMetrics: true
