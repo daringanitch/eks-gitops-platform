@@ -8,7 +8,6 @@ on:
 permissions:
   contents: read
   pull-requests: write
-  id-token: write
 
 concurrency:
   group: terraform-plan-${{ github.ref }}
@@ -31,7 +30,8 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-west-2
 
       - name: Terraform Format Check
@@ -82,6 +82,10 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
             const fs = require('fs');
+            if (!fs.existsSync(process.env.PLAN_PATH)) {
+              console.log('No plan output — skipping comment (plan did not run)');
+              return;
+            }
             const plan = fs.readFileSync(process.env.PLAN_PATH, 'utf8');
             const truncated = plan.length > 60000
               ? plan.substring(0, 60000) + '\n\n...[truncated — see Actions logs for full output]'
