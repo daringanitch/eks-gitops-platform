@@ -5,9 +5,7 @@ architecture: standalone
 
 auth:
   enablePostgresUser: true
-  postgresPassword: "changeme"
   username: "testuser"
-  password: "testpassword"
   database: "testdb"
 
 primary:

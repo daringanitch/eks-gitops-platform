@@ -1,40 +1,42 @@
-#!/bin/bash
-
+#!/usr/bin/env bash
 set -euo pipefail
 
-CLUSTER_NAME="eks-cluster"
-REGION="us-west-2"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TF_ROOT="$(dirname "$SCRIPT_DIR")"
 
-# Step 1: Set AWS credentials and region
-export AWS_REGION=$REGION
+echo "==> EKS GitOps Platform — One-Shot Deploy"
+echo ""
 
-# Step 2: Initialize and apply all Terraform modules
-for module in eks flux istio postgres cert_manager vault komodor; do
-  echo "\n>>> Deploying module: $module"
-  pushd $module
-  terraform init -input=false
-  terraform apply -auto-approve
-  popd
-done
-
-# Step 3: Apply Flux app deployment
-pushd flux
-if kubectl get namespace flux-system &>/dev/null; then
-  echo "\n>>> Applying Flux GitRepository + Kustomization"
-  kubectl apply -f app-deploy.yaml
+# Step 1: Bootstrap remote state if not already done
+echo "==> Checking bootstrap state..."
+cd "$TF_ROOT/bootstrap"
+if ! terraform output -raw state_bucket_name &>/dev/null 2>&1; then
+  echo "==> Running bootstrap (first time only)..."
+  cd "$TF_ROOT"
+  bash "$SCRIPT_DIR/bootstrap.sh"
+else
+  echo "==> Bootstrap already complete, skipping."
 fi
-popd
+cd "$TF_ROOT"
 
-# Step 4: Apply cert-manager TLS certificate
-kubectl apply -f cert_manager/certificate.yaml
+# Step 2: Initialize root module
+cd "$TF_ROOT"
+echo ""
+echo "==> Initializing Terraform root module..."
+terraform init -input=false
 
-# Step 5: Apply Istio mTLS + AuthZ policies
-kubectl apply -f istio/mtls-policy.yaml
+# Step 3: Apply everything
+echo ""
+echo "==> Applying platform configuration..."
+terraform apply -input=false
 
-# Step 6: Confirm status
-kubectl get pods -A
-kubectl get certificate -A
-kubectl get gateways -A
-kubectl get kustomizations -A
+# Step 4: Show cluster status
+echo ""
+echo "==> Platform status:"
+aws eks update-kubeconfig --name "$(terraform output -raw cluster_name)" --region "$(terraform output -raw aws_region 2>/dev/null || echo us-west-2)" 2>/dev/null || true
+kubectl get pods -A 2>/dev/null || echo "  (kubectl not configured yet — run: aws eks update-kubeconfig --name <cluster_name>)"
+kubectl get kustomizations -A 2>/dev/null || true
+kubectl get gitrepositories -A 2>/dev/null || true
 
-echo "\n✅ One-shot deployment complete!"
+echo ""
+echo "✅ One-shot deployment complete!"

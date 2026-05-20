@@ -1,7 +1,6 @@
-# postgres/main.tf
 resource "kubernetes_namespace" "app" {
   metadata {
-    name = "app-namespace"
+    name = var.namespace
   }
 }
 
@@ -9,18 +8,20 @@ resource "helm_release" "postgres" {
   name       = "postgresql"
   repository = "https://charts.bitnami.com/bitnami"
   chart      = "postgresql"
-  version    = "12.5.2"
+  version    = var.chart_version
   namespace  = kubernetes_namespace.app.metadata[0].name
 
   values = [file("${path.module}/values.yaml")]
 
+  set_sensitive {
+    name  = "auth.postgresPassword"
+    value = var.postgres_password
+  }
+
+  set_sensitive {
+    name  = "auth.password"
+    value = var.postgres_user_password
+  }
+
   depends_on = [kubernetes_namespace.app]
 }
-
-# postgres/outputs.tf
-output "postgres_namespace" {
-  value = kubernetes_namespace.app.metadata[0].name
-}
-
-# postgres/variables.tf
-# (optional: db name, user, password, storage size)
